@@ -1,0 +1,2268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Kriptografi Klasik</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f5f2eb;
+  --paper: #fdfbf7;
+  --ink: #1a1612;
+  --muted: #7a7060;
+  --rule: #d8d0c0;
+  --accent: #c0392b;
+  --accent2: #1a6b3c;
+  --accent3: #1a4a8a;
+  --highlight: #fff8e1;
+  --code-bg: #f0ece0;
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 40px rgba(0,0,0,0.12);
+}
+
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+/* ── HEADER ── */
+.header {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 20px rgba(0,0,0,0.3);
+}
+.header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.brand {
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--paper);
+}
+.brand span { color: #e8a020; }
+.header-desc {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  color: #888;
+  margin-left: auto;
+}
+
+/* ── CIPHER TABS ── */
+.tabs {
+  background: var(--ink);
+  border-bottom: 3px solid var(--accent);
+}
+.tabs-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+}
+.tab {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  padding: 12px 22px;
+  color: #888;
+  cursor: pointer;
+  border: none;
+  background: none;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -3px;
+  transition: all 0.2s;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+.tab:hover { color: var(--paper); }
+.tab.active {
+  color: var(--paper);
+  background: rgba(192, 57, 43, 0.15);
+  border-bottom-color: var(--accent);
+}
+
+/* ── LAYOUT ── */
+.main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 24px;
+  display: grid;
+  grid-template-columns: 400px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .main { grid-template-columns: 1fr; padding: 16px; }
+}
+
+/* ── CARD ── */
+.card {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  box-shadow: var(--shadow);
+}
+.card-header {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.card-header h2 {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-family: 'IBM Plex Mono', monospace;
+}
+.card-tag {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  padding: 2px 8px;
+  background: var(--accent);
+  color: white;
+  margin-left: auto;
+}
+.card-body { padding: 20px; }
+
+/* ── FORM ── */
+.cipher-panel { display: none; }
+.cipher-panel.active { display: block; }
+
+.formula-box {
+  background: var(--highlight);
+  border: 1px solid #e8d080;
+  border-left: 4px solid #e8a020;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.82rem;
+  color: #5a4000;
+}
+.formula-box .label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #9a7020;
+  margin-bottom: 4px;
+}
+.formula-box .formula { font-weight: 600; font-size: 0.95rem; }
+.formula-box .note { font-size: 0.72rem; color: #7a6030; margin-top: 4px; }
+
+.field { margin-bottom: 14px; }
+.field label {
+  display: block;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+input[type=text], input[type=number], textarea, select {
+  width: 100%;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.88rem;
+  padding: 9px 12px;
+  border: 1.5px solid var(--rule);
+  background: var(--code-bg);
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.2s;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--accent3); }
+textarea { resize: vertical; min-height: 90px; line-height: 1.7; }
+
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.hint {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+/* ── BUTTONS ── */
+.btn-row { display: flex; gap: 10px; margin-top: 18px; }
+.btn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  padding: 10px 20px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-transform: uppercase;
+}
+.btn-enc { background: var(--accent); color: white; }
+.btn-enc:hover { background: #a93226; }
+.btn-dec { background: var(--accent2); color: white; }
+.btn-dec:hover { background: #155a30; }
+.btn-clr { background: var(--code-bg); color: var(--muted); border: 1.5px solid var(--rule); }
+.btn-clr:hover { background: var(--rule); }
+.btn:active { transform: scale(0.97); }
+
+/* ── ROTOR GRID ── */
+.rotor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.rotor-card {
+  background: var(--code-bg);
+  border: 1px solid var(--rule);
+  padding: 12px;
+}
+.rotor-card-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--accent3);
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+.rotor-card .field { margin-bottom: 8px; }
+.rotor-card label { font-size: 0.62rem; }
+.rotor-card input, .rotor-card select { font-size: 0.82rem; padding: 6px 8px; }
+
+/* ── RIGHT PANEL: RESULTS ── */
+.result-area { display: flex; flex-direction: column; gap: 20px; }
+
+.empty-state {
+  background: var(--paper);
+  border: 2px dashed var(--rule);
+  padding: 60px 40px;
+  text-align: center;
+  color: var(--muted);
+}
+.empty-state .icon { font-size: 3rem; margin-bottom: 12px; opacity: 0.4; }
+.empty-state p { font-size: 0.88rem; }
+
+/* Result output box */
+.result-card { background: var(--paper); border: 1px solid var(--rule); box-shadow: var(--shadow); }
+.result-card-header {
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--rule);
+}
+.result-card-header h3 {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  font-family: 'IBM Plex Mono', monospace;
+}
+.mode-pill {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 2px 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.mode-pill.enc { background: rgba(192,57,43,0.1); color: var(--accent); border: 1px solid rgba(192,57,43,0.3); }
+.mode-pill.dec { background: rgba(26,107,60,0.1); color: var(--accent2); border: 1px solid rgba(26,107,60,0.3); }
+.copy-btn {
+  margin-left: auto;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.68rem;
+  padding: 4px 12px;
+  background: var(--code-bg);
+  border: 1px solid var(--rule);
+  cursor: pointer;
+  color: var(--muted);
+}
+.copy-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+.result-output {
+  padding: 16px 18px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 1.15rem;
+  font-weight: 600;
+  word-break: break-all;
+  letter-spacing: 2px;
+  color: var(--ink);
+  border-bottom: 1px solid var(--rule);
+  background: var(--highlight);
+}
+.result-meta {
+  padding: 10px 18px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+  display: flex;
+  gap: 20px;
+}
+
+/* ── STEPS SECTION ── */
+.section-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 12px 18px;
+  background: var(--code-bg);
+  border-bottom: 1px solid var(--rule);
+}
+
+/* Formula display */
+.formula-display {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--highlight);
+}
+.formula-display .f-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #9a7020;
+  margin-bottom: 6px;
+}
+.formula-display .f-text {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #5a3800;
+}
+
+/* Step table */
+.step-table-wrap { overflow-x: auto; padding: 0 0 4px; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+}
+thead tr { background: var(--ink); color: var(--paper); }
+thead th {
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 0.65rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  font-weight: 600;
+  white-space: nowrap;
+}
+tbody tr:nth-child(even) { background: var(--code-bg); }
+tbody tr:hover { background: rgba(192,57,43,0.05); }
+tbody td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+}
+.char-cell {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-align: center;
+}
+.arrow { color: var(--muted); padding: 0 4px; }
+.out-cell {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--accent2);
+  text-align: center;
+}
+.formula-cell { font-size: 0.72rem; color: var(--muted); max-width: 280px; }
+
+/* Matrix display */
+.matrix-section { padding: 16px 18px; border-bottom: 1px solid var(--rule); }
+.matrix-section-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.matrix-wrap { display: inline-flex; align-items: center; gap: 8px; }
+.matrix-bracket {
+  font-size: 2.5rem;
+  color: var(--ink);
+  line-height: 1;
+  font-weight: 100;
+}
+.matrix-grid {
+  display: grid;
+  gap: 4px 12px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.matrix-cell { text-align: center; min-width: 28px; }
+
+/* Playfair matrix */
+.pf-matrix {
+  display: inline-grid;
+  grid-template-columns: repeat(5, 36px);
+  gap: 3px;
+  font-family: 'IBM Plex Mono', monospace;
+}
+.pf-cell {
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--code-bg);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+}
+.pf-cell.key-char { background: rgba(192,57,43,0.12); color: var(--accent); border-color: rgba(192,57,43,0.3); }
+
+/* Enigma trace */
+.enigma-steps { padding: 16px 18px; }
+.enigma-step {
+  margin-bottom: 16px;
+  border: 1px solid var(--rule);
+  background: var(--code-bg);
+}
+.enigma-step-header {
+  padding: 8px 12px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.8rem;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.enigma-in { color: #f8c04a; }
+.enigma-out { color: #7dde94; }
+.enigma-trace {
+  padding: 10px 12px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.trace-line { display: flex; align-items: center; gap: 8px; }
+.trace-arrow { color: var(--accent); font-size: 0.8rem; }
+
+/* Vigenere key bar */
+.key-bar {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--rule);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.82rem;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.key-bar-label { color: var(--muted); font-size: 0.68rem; width: 100%; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 1px; }
+.kb-pair { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.kb-plain { font-weight: 700; color: var(--accent3); font-size: 0.85rem; }
+.kb-key { color: var(--accent); font-size: 0.72rem; }
+
+/* Example box */
+.example-box {
+  background: #f0f8f0;
+  border: 1px solid #b0d8b0;
+  border-left: 4px solid var(--accent2);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+  color: #2a5a2a;
+  line-height: 1.7;
+}
+.example-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--accent2);
+  margin-bottom: 5px;
+}
+
+/* Error */
+.error-card {
+  background: #fff5f5;
+  border: 1px solid #ffcccc;
+  border-left: 4px solid var(--accent);
+  padding: 14px 18px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.82rem;
+  color: #8b0000;
+}
+.error-card .label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); margin-bottom: 6px; font-weight: 600; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--rule); }
+
+/* ── MODE TOGGLE ── */
+.mode-toggle {
+  background: var(--surface, #0d1e2e);
+  border-bottom: 1px solid var(--rule);
+  padding: 0;
+}
+.mode-toggle-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mode-toggle-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-right: 4px;
+}
+.mode-btn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  padding: 6px 18px;
+  border: 1.5px solid var(--rule);
+  background: var(--paper);
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+}
+.mode-btn.active {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.mode-btn:hover:not(.active) {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+/* ── KALKULATOR MANUAL ── */
+.calc-wrap {
+  max-width: 900px;
+  margin: 28px auto;
+  padding: 0 24px;
+}
+.calc-cipher-tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.calc-tab {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  padding: 8px 18px;
+  border: 1.5px solid var(--rule);
+  background: var(--paper);
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+}
+.calc-tab.active {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.calc-panel { display: none; }
+.calc-panel.active { display: block; }
+
+.calc-card {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  box-shadow: var(--shadow);
+  margin-bottom: 20px;
+}
+.calc-card-header {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 12px 18px;
+}
+.calc-card-header h3 {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.calc-card-header p {
+  font-size: 0.75rem;
+  color: #aaa;
+  margin-top: 3px;
+  font-family: 'IBM Plex Mono', monospace;
+}
+.calc-body { padding: 20px; }
+
+/* Formula display in calculator */
+.calc-formula {
+  background: var(--highlight);
+  border: 1px solid #e8d080;
+  border-left: 4px solid #e8a020;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  font-family: 'IBM Plex Mono', monospace;
+}
+.calc-formula .f-label {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: #9a7020;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+.calc-formula .f-eq {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #5a3800;
+  letter-spacing: 1px;
+}
+
+/* Input row for calculator */
+.calc-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  background: var(--code-bg);
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+}
+.calc-input-row .sym {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--muted);
+  min-width: 16px;
+  text-align: center;
+}
+.calc-input-row .var-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.calc-num-input {
+  width: 70px !important;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 1rem;
+  font-weight: 700;
+  padding: 6px 10px;
+  border: 2px solid var(--rule);
+  background: var(--paper);
+  color: var(--accent3);
+  text-align: center;
+  outline: none;
+}
+.calc-num-input:focus { border-color: var(--accent3); }
+.calc-num-input.wide { width: 100px !important; }
+
+.calc-mod-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.9rem;
+  color: var(--muted);
+  padding: 0 4px;
+}
+
+/* Result display */
+.calc-result-display {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 16px 20px;
+  margin-top: 16px;
+  font-family: 'IBM Plex Mono', monospace;
+  display: none;
+}
+.calc-result-display.show { display: block; }
+.calc-result-display .r-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: #888;
+  margin-bottom: 8px;
+}
+.calc-result-display .r-steps {
+  font-size: 0.85rem;
+  color: #ccc;
+  line-height: 2;
+}
+.calc-result-display .r-steps .step-line { color: #aaa; }
+.calc-result-display .r-steps .step-final {
+  color: #7dde94;
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-top: 4px;
+}
+.calc-result-display .r-steps .step-letter {
+  color: #f8c04a;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.calc-btn-row { display: flex; gap: 10px; margin-top: 4px; }
+
+/* Matrix input grid */
+.matrix-input-grid {
+  display: inline-grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+.matrix-input-grid .calc-num-input { width: 60px !important; }
+
+.calc-note {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 6px;
+  line-height: 1.6;
+}
+
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="brand">KRIPTO<span>LAB</span></div>
+    <div class="header-desc">Kalkulator Enkripsi &amp; Dekripsi Klasik — Bambang Irawan</div>
+  </div>
+</div>
+
+<!-- MODE TOGGLE -->
+<div class="mode-toggle">
+  <div class="mode-toggle-inner">
+    <span class="mode-toggle-label">Mode:</span>
+    <button class="mode-btn active" id="btn-mode-converter" onclick="switchMode('converter')">📄 Konverter Teks</button>
+    <button class="mode-btn" id="btn-mode-calc" onclick="switchMode('calc')">🔢 Kalkulator Manual</button>
+  </div>
+</div>
+
+<!-- ══ SECTION: KONVERTER TEKS ══ -->
+<div id="section-converter">
+
+<div class="tabs">
+  <div class="tabs-inner">
+    <button class="tab active" onclick="selectCipher('vigenere',this)">Vigenere</button>
+    <button class="tab" onclick="selectCipher('affine',this)">Affine</button>
+    <button class="tab" onclick="selectCipher('playfair',this)">Playfair</button>
+    <button class="tab" onclick="selectCipher('hill',this)">Hill</button>
+    <button class="tab" onclick="selectCipher('enigma',this)">Enigma</button>
+  </div>
+</div>
+
+<div class="main">
+  <!-- ═══ LEFT: INPUT PANEL ═══ -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h2 id="panel-title">Vigenere Cipher</h2>
+        <span class="card-tag" id="panel-tag">POLIALFABETIK</span>
+      </div>
+      <div class="card-body">
+
+        <!-- VIGENERE -->
+        <div class="cipher-panel active" id="p-vigenere">
+          <div class="formula-box">
+            <div class="label">Rumus</div>
+            <div class="formula">Enkripsi: C = (P + K) mod 26</div>
+            <div class="formula">Dekripsi: P = (C − K + 26) mod 26</div>
+            <div class="note">P=posisi huruf plaintext, K=posisi huruf kunci (A=0, B=1, ..., Z=25)</div>
+          </div>
+          <div class="example-box">
+            <div class="example-label">Contoh</div>
+            <div>Plaintext: <strong>THISPLAINTEXT</strong></div>
+            <div>Key: <strong>SONY</strong></div>
+            <div>→ Ciphertext: <strong>LVVQHZNGFHRVL</strong></div>
+          </div>
+          <div class="field">
+            <label>Teks Input</label>
+            <textarea id="v-text" placeholder="Masukkan plaintext atau ciphertext..."></textarea>
+          </div>
+          <div class="field">
+            <label>Kata Kunci (Key)</label>
+            <input type="text" id="v-key" placeholder="Contoh: SONY">
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-enc" onclick="calc('vigenere','encrypt')">▶ Enkripsi</button>
+            <button class="btn btn-dec" onclick="calc('vigenere','decrypt')">◀ Dekripsi</button>
+            <button class="btn btn-clr" onclick="clearForm('vigenere')">Reset</button>
+          </div>
+        </div>
+
+        <!-- AFFINE -->
+        <div class="cipher-panel" id="p-affine">
+          <div class="formula-box">
+            <div class="label">Rumus</div>
+            <div class="formula">Enkripsi: E(x) = (ax + b) mod 26</div>
+            <div class="formula">Dekripsi: D(x) = a⁻¹(x − b) mod 26</div>
+            <div class="note">a harus relatif prima dengan 26. Nilai a valid: 1,3,5,7,9,11,15,17,19,21,23,25</div>
+          </div>
+          <div class="example-box">
+            <div class="example-label">Contoh</div>
+            <div>Plaintext: <strong>KRIPTO</strong> &nbsp;|&nbsp; a = <strong>7</strong>, b = <strong>10</strong></div>
+            <div>K→(7×10+10) mod 26 = 2 = C, R→Z, I→O, P→L, T→N, O→E</div>
+            <div>→ Ciphertext: <strong>CZOLNE</strong></div>
+          </div>
+          <div class="field">
+            <label>Teks Input</label>
+            <textarea id="a-text" placeholder="Masukkan plaintext atau ciphertext..."></textarea>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Nilai a (coprime dengan 26)</label>
+              <input type="number" id="a-a" value="5" min="1" max="25">
+              <div class="hint">Valid: 1,3,5,7,9,11,15,17,19,21,23,25</div>
+            </div>
+            <div class="field">
+              <label>Nilai b (0–25)</label>
+              <input type="number" id="a-b" value="8" min="0" max="25">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-enc" onclick="calc('affine','encrypt')">▶ Enkripsi</button>
+            <button class="btn btn-dec" onclick="calc('affine','decrypt')">◀ Dekripsi</button>
+            <button class="btn btn-clr" onclick="clearForm('affine')">Reset</button>
+          </div>
+        </div>
+
+        <!-- PLAYFAIR -->
+        <div class="cipher-panel" id="p-playfair">
+          <div class="formula-box">
+            <div class="label">Aturan Enkripsi</div>
+            <div class="formula">Baris sama → geser kanan (+1 kolom)</div>
+            <div class="formula">Kolom sama → geser bawah (+1 baris)</div>
+            <div class="formula">Lainnya → tukar kolom (persegi)</div>
+            <div class="note">J dianggap sama dengan I. Teks dibagi jadi pasangan 2 huruf.</div>
+          </div>
+          <div class="example-box">
+            <div class="example-label">Contoh</div>
+            <div>Plaintext: <strong>AUSTRALIA</strong> &nbsp;|&nbsp; Key: <strong>GADJAH</strong></div>
+            <div>Pasangan: AU ST RA LI AQ</div>
+            <div>→ Ciphertext: <strong>HRTUWCOGGR</strong></div>
+          </div>
+          <div class="field">
+            <label>Teks Input</label>
+            <textarea id="p-text" placeholder="Masukkan plaintext atau ciphertext..."></textarea>
+          </div>
+          <div class="field">
+            <label>Kata Kunci</label>
+            <input type="text" id="p-key" placeholder="Contoh: MONARCHY">
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-enc" onclick="calc('playfair','encrypt')">▶ Enkripsi</button>
+            <button class="btn btn-dec" onclick="calc('playfair','decrypt')">◀ Dekripsi</button>
+            <button class="btn btn-clr" onclick="clearForm('playfair')">Reset</button>
+          </div>
+        </div>
+
+        <!-- HILL -->
+        <div class="cipher-panel" id="p-hill">
+          <div class="formula-box">
+            <div class="label">Rumus</div>
+            <div class="formula">Enkripsi: C = K · P mod 26</div>
+            <div class="formula">Dekripsi: P = K⁻¹ · C mod 26</div>
+            <div class="note">K = matriks kunci n×n. det(K) harus coprime dengan 26.</div>
+          </div>
+          <div class="example-box">
+            <div class="example-label">Contoh</div>
+            <div>Plaintext: <strong>PAYMOREMONEY</strong></div>
+            <div>Matriks K 3×3: <strong>17,17,5;21,18,21;2,2,19</strong></div>
+            <div>Blok: PAY→LNS, MOR→HDL, EMO→EWM, NEY→TRW</div>
+            <div>→ Ciphertext: <strong>LNSHDLEWMTRW</strong></div>
+          </div>
+          <div class="field">
+            <label>Teks Input</label>
+            <textarea id="h-text" placeholder="Masukkan plaintext atau ciphertext..."></textarea>
+          </div>
+          <div class="field">
+            <label>Matriks Kunci</label>
+            <input type="text" id="h-matrix" placeholder="2×2: 3,3;2,5  |  3×3: 6,24,1;13,16,10;20,17,15">
+            <div class="hint">Pisahkan elemen dengan koma, baris dengan titik koma (;)</div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-enc" onclick="calc('hill','encrypt')">▶ Enkripsi</button>
+            <button class="btn btn-dec" onclick="calc('hill','decrypt')">◀ Dekripsi</button>
+            <button class="btn btn-clr" onclick="clearForm('hill')">Reset</button>
+          </div>
+        </div>
+
+        <!-- ENIGMA / ROTOR CIPHER -->
+        <div class="cipher-panel" id="p-enigma">
+          <div class="formula-box">
+            <div class="label">Cara Kerja Rotor Cipher (sesuai materi kuliah)</div>
+            <div class="formula">Enkripsi: C(i) = K[pos_rotor % N] [ posisi P(i) di alfabet Ki ]</div>
+            <div class="formula">Dekripsi: P(i) = alfabet Ki [ posisi C(i) di K[pos_rotor % N] ]</div>
+            <div class="note">
+              Rotor berputar siklik tiap 1 huruf: K0 → K1 → K2 → K0 → ...<br>
+              Tiap kunci boleh berisi <strong>berapa saja huruf (1–26)</strong>, asal huruf A–Z dan tidak duplikat.<br>
+              Alfabet Ki = huruf-huruf di Ki, diurutkan A–Z.
+            </div>
+          </div>
+
+          <div class="example-box">
+            <div class="example-label">Contoh</div>
+            <div>K0 = CDEAB &nbsp; K1 = BEACD &nbsp; K2 = EADBC</div>
+            <div>Posisi awal = 0, Plaintext: <strong>BACADE</strong></div>
+            <div>→ Ciphertext: <strong>DBDCCC</strong></div>
+          </div>
+
+          <div class="field">
+            <label>Teks Input</label>
+            <textarea id="e-text" placeholder="Masukkan teks, contoh: BACADE"></textarea>
+          </div>
+
+          <div class="field">
+            <label>Kunci-Kunci Rotor (satu kunci per baris)</label>
+            <textarea id="e-keys" rows="4" style="min-height:90px;font-size:0.85rem" placeholder="Contoh:&#10;CDEAB&#10;BEACD&#10;EADBC">CDEAB
+BEACD
+EADBC</textarea>
+            <div class="hint">
+              Tiap baris = 1 kunci. Huruf bebas berapa saja (1–26), asal dari A–Z dan tidak ada yang sama dalam satu kunci.<br>
+              Contoh valid: 5 huruf (CDEAB), 10 huruf (ABCDEFGHIJ), atau 26 huruf penuh.
+            </div>
+          </div>
+
+          <div class="field" style="max-width:220px">
+            <label>Posisi Awal Rotor (0 = mulai dari K0)</label>
+            <input type="number" id="e-startpos" value="0" min="0" max="99">
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-enc" onclick="calc('enigma','encrypt')">▶ Enkripsi</button>
+            <button class="btn btn-dec" onclick="calc('enigma','decrypt')">◀ Dekripsi</button>
+            <button class="btn btn-clr" onclick="clearForm('enigma')">Reset</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ RIGHT: OUTPUT PANEL ═══ -->
+  <div class="result-area" id="result-area">
+    <div class="empty-state">
+      <div class="icon">⌨</div>
+      <p>Masukkan teks dan tekan Enkripsi atau Dekripsi<br>untuk melihat hasil beserta langkah perhitungannya.</p>
+    </div>
+  </div>
+</div>
+
+</div><!-- end #section-converter -->
+
+<!-- ══ SECTION: KALKULATOR MANUAL ══ -->
+<div id="section-calc" style="display:none">
+  <div class="calc-wrap">
+
+    <div class="calc-cipher-tabs">
+      <button class="calc-tab active" onclick="selectCalcTab('vig',this)">Vigenere</button>
+      <button class="calc-tab" onclick="selectCalcTab('aff',this)">Affine</button>
+      <button class="calc-tab" onclick="selectCalcTab('pf',this)">Playfair</button>
+      <button class="calc-tab" onclick="selectCalcTab('hill',this)">Hill</button>
+      <button class="calc-tab" onclick="selectCalcTab('enigma',this)">Enigma / Rotor</button>
+    </div>
+
+    <!-- ── VIGENERE MANUAL ── -->
+    <div class="calc-panel active" id="cp-vig">
+      <div class="calc-card">
+        <div class="calc-card-header">
+          <h3>Vigenere Cipher — Kalkulator Manual</h3>
+          <p>Masukkan nilai numerik huruf langsung ke rumus (A=0, B=1, ..., Z=25)</p>
+        </div>
+        <div class="calc-body">
+
+          <div class="calc-formula">
+            <div class="f-label">Rumus</div>
+            <div class="f-eq">Enkripsi : C = (P + K) mod 26</div>
+            <div class="f-eq" style="margin-top:4px">Dekripsi : P = (C − K + 26) mod 26</div>
+          </div>
+
+          <div style="margin-bottom:12px;font-family:'IBM Plex Mono',monospace;font-size:0.72rem;color:var(--muted)">
+            REFERENSI: A=0 B=1 C=2 D=3 E=4 F=5 G=6 H=7 I=8 J=9 K=10 L=11 M=12 N=13 O=14 P=15 Q=16 R=17 S=18 T=19 U=20 V=21 W=22 X=23 Y=24 Z=25
+          </div>
+
+          <!-- Enkripsi -->
+          <div style="margin-bottom:20px">
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--accent);font-weight:700;margin-bottom:10px">▶ ENKRIPSI: C = (P + K) mod 26</div>
+            <div class="calc-input-row">
+              <div class="var-label">P (plaintext)</div>
+              <input type="number" class="calc-num-input" id="vig-enc-p" min="0" max="25" value="7" placeholder="0-25">
+              <span class="sym">+</span>
+              <div class="var-label">K (kunci)</div>
+              <input type="number" class="calc-num-input" id="vig-enc-k" min="0" max="25" value="18" placeholder="0-25">
+              <span class="sym">) mod 26</span>
+            </div>
+            <button class="btn btn-enc" onclick="calcVigEnc()">Hitung Enkripsi</button>
+            <div class="calc-result-display" id="vig-enc-result"></div>
+          </div>
+
+          <!-- Dekripsi -->
+          <div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--accent2);font-weight:700;margin-bottom:10px">◀ DEKRIPSI: P = (C − K + 26) mod 26</div>
+            <div class="calc-input-row">
+              <div class="var-label">C (ciphertext)</div>
+              <input type="number" class="calc-num-input" id="vig-dec-c" min="0" max="25" value="11" placeholder="0-25">
+              <span class="sym">−</span>
+              <div class="var-label">K (kunci)</div>
+              <input type="number" class="calc-num-input" id="vig-dec-k" min="0" max="25" value="18" placeholder="0-25">
+              <span class="sym">+ 26) mod 26</span>
+            </div>
+            <button class="btn btn-dec" onclick="calcVigDec()">Hitung Dekripsi</button>
+            <div class="calc-result-display" id="vig-dec-result"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ── AFFINE MANUAL ── -->
+    <div class="calc-panel" id="cp-aff">
+      <div class="calc-card">
+        <div class="calc-card-header">
+          <h3>Affine Cipher — Kalkulator Manual</h3>
+          <p>Masukkan nilai numerik huruf dan parameter kunci (a, b)</p>
+        </div>
+        <div class="calc-body">
+
+          <div class="calc-formula">
+            <div class="f-label">Rumus</div>
+            <div class="f-eq">Enkripsi : E(x) = (a·x + b) mod 26</div>
+            <div class="f-eq" style="margin-top:4px">Dekripsi : D(x) = a⁻¹·(x − b) mod 26</div>
+          </div>
+
+          <div style="margin-bottom:12px;font-family:'IBM Plex Mono',monospace;font-size:0.72rem;color:var(--muted)">
+            REFERENSI: A=0 B=1 C=2 D=3 E=4 F=5 G=6 H=7 I=8 J=9 K=10 L=11 M=12 N=13 O=14 P=15 Q=16 R=17 S=18 T=19 U=20 V=21 W=22 X=23 Y=24 Z=25
+          </div>
+
+          <!-- Enkripsi -->
+          <div style="margin-bottom:20px">
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--accent);font-weight:700;margin-bottom:10px">▶ ENKRIPSI: E(x) = (a·x + b) mod 26</div>
+            <div class="calc-input-row">
+              <span class="sym">(</span>
+              <div class="var-label">a</div>
+              <input type="number" class="calc-num-input" id="aff-enc-a" min="1" max="25" value="7">
+              <span class="sym">×</span>
+              <div class="var-label">x (huruf)</div>
+              <input type="number" class="calc-num-input" id="aff-enc-x" min="0" max="25" value="10">
+              <span class="sym">+</span>
+              <div class="var-label">b</div>
+              <input type="number" class="calc-num-input" id="aff-enc-b" min="0" max="25" value="10">
+              <span class="sym">) mod 26</span>
+            </div>
+            <div class="calc-note">a harus coprime dengan 26. Nilai valid: 1,3,5,7,9,11,15,17,19,21,23,25</div>
+            <button class="btn btn-enc" style="margin-top:12px" onclick="calcAffEnc()">Hitung Enkripsi</button>
+            <div class="calc-result-display" id="aff-enc-result"></div>
+          </div>
+
+          <!-- Dekripsi -->
+          <div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--accent2);font-weight:700;margin-bottom:10px">◀ DEKRIPSI: D(x) = a⁻¹·(x − b) mod 26</div>
+            <div class="calc-input-row">
+              <div class="var-label">a</div>
+              <input type="number" class="calc-num-input" id="aff-dec-a" min="1" max="25" value="7">
+              <span class="sym">→ a⁻¹ = ?</span>
+              <span style="width:24px"></span>
+              <div class="var-label">x (ciphertext)</div>
+              <input type="number" class="calc-num-input" id="aff-dec-x" min="0" max="25" value="2">
+              <span class="sym">−</span>
+              <div class="var-label">b</div>
+              <input type="number" class="calc-num-input" id="aff-dec-b" min="0" max="25" value="10">
+              <span class="sym">) mod 26</span>
+            </div>
+            <button class="btn btn-dec" onclick="calcAffDec()">Hitung Dekripsi</button>
+            <div class="calc-result-display" id="aff-dec-result"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PLAYFAIR MANUAL ── -->
+    <div class="calc-panel" id="cp-pf">
+      <div class="calc-card">
+        <div class="calc-card-header">
+          <h3>Playfair Cipher — Kalkulator Manual</h3>
+          <p>Masukkan posisi (baris, kolom) sepasang huruf dalam matriks 5×5</p>
+        </div>
+        <div class="calc-body">
+
+          <div class="calc-formula">
+            <div class="f-label">Aturan (baris & kolom dihitung dari 0)</div>
+            <div class="f-eq">Baris sama → kolom = (col + 1) mod 5</div>
+            <div class="f-eq" style="margin-top:4px">Kolom sama → baris = (row + 1) mod 5</div>
+            <div class="f-eq" style="margin-top:4px">Persegi → tukar kolom (row tetap)</div>
+          </div>
+
+          <!-- Enkripsi -->
+          <div style="margin-bottom:20px">
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--accent);font-weight:700;margin-bottom:10px">▶ ENKRIPSI SEPASANG HURUF</div>
+
+            <div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:12px">
+              <div>
+                <div class="calc-note" style="margin-bottom:6px;font-weight:700;color:var(--ink)">Huruf Pertama — posisi di matriks:</div>
+                <div class="calc-input-row" style="gap:10px">
+                  <div class="var-label">Baris (0–4)</div>
+                  <input type="number" class="calc-num-input" id="pf-ra" min="0" max="4" value="1">
+                  <div class="var-label">Kolom (0–4)</div>
+                  <input type="number" class="calc-num-input" id="pf-ca" min="0" max="4" value="0">
+                </div>
+              </div>
+              <div>
+                <div class="calc-note" style="margin-bottom:6px;font-weight:700;color:var(--ink)">Huruf Kedua — posisi di matriks:</div>
+                <div class="calc-input-row" style="gap:10px">
+                  <div class="var-label">Baris (0–4)</div>
+                  <input type="number" class="calc-num-input" id="pf-rb" min="0" max="4" value="4">
+                  <div class="var-label">Kolom (0–4)</div>
+                  <input type="number" class="calc-num-input" id="pf-cb" min="0" max="4" value="3">
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <select class="calc-num-input" id="pf-mode-enc" style="width:auto!important;padding:6px 10px">
+                <option value="encrypt">Enkripsi</option>
+                <option value="decrypt">Dekripsi</option>
+              </select>
+              <button class="btn btn-enc" onclick="calcPlayfair()">Hitung</button>
+            </div>
+            <div class="calc-result-display" id="pf-result"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ── HILL MANUAL ── -->
+    <div class="calc-panel" id="cp-hill">
+      <div class="calc-card">
+        <div class="calc-card-header">
+          <h3>Hill Cipher — Kalkulator Manual</h3>
+          <p>Perkalian matriks kunci × vektor plaintext mod 26</p>
+        </div>
+        <div class="calc-body">
+
+          <div class="calc-formula">
+            <div class="f-label">Rumus</div>
+            <div class="f-eq">Enkripsi : C = K · P mod 26</div>
+            <div class="f-eq" style="margin-top:4px">Dekripsi : P = K⁻¹ · C mod 26</div>
+          </div>
+
+          <div style="margin-bottom:16px">
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px">Ukuran matriks</div>
+            <div style="display:flex;gap:8px">
+              <button class="mode-btn active" id="hill-size-2" onclick="setHillSize(2)">2×2</button>
+              <button class="mode-btn" id="hill-size-3" onclick="setHillSize(3)">3×3</button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;margin-bottom:16px">
+            <!-- Matriks K -->
+            <div>
+              <div class="calc-note" style="margin-bottom:8px;font-weight:700;color:var(--ink)">Matriks K</div>
+              <div class="matrix-input-grid" id="hill-matrix-grid" style="grid-template-columns:repeat(2,60px)">
+                <input type="number" class="calc-num-input" data-hm="0,0" value="3">
+                <input type="number" class="calc-num-input" data-hm="0,1" value="3">
+                <input type="number" class="calc-num-input" data-hm="1,0" value="2">
+                <input type="number" class="calc-num-input" data-hm="1,1" value="5">
+              </div>
+            </div>
+
+            <div style="font-size:1.8rem;color:var(--muted);margin-top:28px">×</div>
+
+            <!-- Vektor P -->
+            <div>
+              <div class="calc-note" style="margin-bottom:8px;font-weight:700;color:var(--ink)">Vektor P (nilai angka huruf)</div>
+              <div class="matrix-input-grid" id="hill-vector-grid" style="grid-template-columns:60px">
+                <input type="number" class="calc-num-input" data-hv="0" value="7">
+                <input type="number" class="calc-num-input" data-hv="1" value="4">
+              </div>
+            </div>
+
+            <div style="font-size:1.8rem;color:var(--muted);margin-top:28px">mod 26</div>
+          </div>
+
+          <div class="calc-note" style="margin-bottom:14px">
+            REFERENSI: A=0 B=1 C=2 D=3 E=4 F=5 G=6 H=7 I=8 J=9 K=10 L=11 M=12 N=13 O=14 P=15 Q=16 R=17 S=18 T=19 U=20 V=21 W=22 X=23 Y=24 Z=25
+          </div>
+
+          <div style="display:flex;gap:10px">
+            <button class="btn btn-enc" onclick="calcHillManual('encrypt')">▶ Enkripsi (K · P)</button>
+            <button class="btn btn-dec" onclick="calcHillManual('decrypt')">◀ Dekripsi (K⁻¹ · C)</button>
+          </div>
+          <div class="calc-result-display" id="hill-manual-result"></div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ENIGMA / ROTOR MANUAL ── -->
+    <div class="calc-panel" id="cp-enigma">
+      <div class="calc-card">
+        <div class="calc-card-header">
+          <h3>Enigma / Rotor Cipher — Kalkulator Manual</h3>
+          <p>Enkripsi/dekripsi satu huruf menggunakan kunci substitusi aktif sesuai posisi rotor</p>
+        </div>
+        <div class="calc-body">
+
+          <div class="calc-formula">
+            <div class="f-label">Cara Kerja</div>
+            <div class="f-eq">Enkripsi : C = K[posisi_rotor] [ posisi(P) di alfabet ]</div>
+            <div class="f-eq" style="margin-top:4px">Dekripsi : P = alfabet [ posisi(C) di K[posisi_rotor] ]</div>
+          </div>
+
+          <div style="margin-bottom:16px;font-family:'IBM Plex Mono',monospace;font-size:0.72rem;color:var(--muted);line-height:2">
+            ALFABET: A=0 B=1 C=2 D=3 E=4 F=5 G=6 H=7 I=8 J=9 K=10 L=11 M=12 N=13 O=14 P=15 Q=16 R=17 S=18 T=19 U=20 V=21 W=22 X=23 Y=24 Z=25
+          </div>
+
+          <!-- Input kunci -->
+          <div style="margin-bottom:16px">
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700;margin-bottom:8px">Definisi Kunci-Kunci Rotor (satu per baris)</div>
+            <textarea id="enigma-calc-keys" rows="4" style="width:100%;font-family:'IBM Plex Mono',monospace;font-size:0.82rem;padding:10px;border:2px solid var(--rule);background:var(--paper);color:var(--ink);resize:vertical" placeholder="Contoh:&#10;CDEAB&#10;BEACD&#10;EADBC">CDEAB
+BEACD
+EADBC</textarea>
+            <div class="calc-note">Tiap baris = 1 kunci. Huruf bebas (1–26), asal dari A–Z dan tidak duplikat dalam 1 kunci.<br>Alfabet Ki = huruf-huruf di Ki diurutkan A–Z.</div>
+          </div>
+
+          <!-- Posisi rotor + input huruf -->
+          <div class="calc-input-row" style="gap:16px;flex-wrap:wrap">
+            <div>
+              <div class="var-label" style="margin-bottom:5px">Posisi Rotor Aktif</div>
+              <input type="number" class="calc-num-input" id="enigma-calc-pos" min="0" value="0" style="width:80px!important">
+              <div class="calc-note" style="margin-top:4px">0 = K0, 1 = K1, dst.</div>
+            </div>
+            <div>
+              <div class="var-label" style="margin-bottom:5px">Huruf Input</div>
+              <input type="text" id="enigma-calc-char" maxlength="1" class="calc-num-input" value="B" style="width:60px!important;text-transform:uppercase;font-size:1.2rem">
+            </div>
+            <div style="display:flex;gap:8px;align-items:flex-end;padding-bottom:4px">
+              <button class="btn btn-enc" onclick="calcEnigmaManual('encrypt')">▶ Enkripsi</button>
+              <button class="btn btn-dec" onclick="calcEnigmaManual('decrypt')">◀ Dekripsi</button>
+            </div>
+          </div>
+          <div class="calc-result-display" id="enigma-calc-result"></div>
+
+          <!-- Bonus: hitung satu string -->
+          <div style="margin-top:24px;border-top:1px solid rgba(255,255,255,0.1);padding-top:18px">
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700;margin-bottom:10px">Hitung Urutan Huruf (rotor berputar otomatis)</div>
+            <div class="calc-input-row" style="gap:12px;flex-wrap:wrap">
+              <div>
+                <div class="var-label" style="margin-bottom:5px">Teks Input (huruf dalam alfabet kunci)</div>
+                <input type="text" id="enigma-calc-seq" class="calc-num-input wide" style="width:200px!important;font-size:0.9rem;text-transform:uppercase" value="BACADE">
+              </div>
+              <div>
+                <div class="var-label" style="margin-bottom:5px">Posisi Awal Rotor</div>
+                <input type="number" class="calc-num-input" id="enigma-calc-seqpos" min="0" value="0" style="width:70px!important">
+              </div>
+              <div style="display:flex;gap:8px;align-items:flex-end;padding-bottom:4px">
+                <button class="btn btn-enc" onclick="calcEnigmaSeq('encrypt')">▶ Enkripsi</button>
+                <button class="btn btn-dec" onclick="calcEnigmaSeq('decrypt')">◀ Dekripsi</button>
+              </div>
+            </div>
+            <div class="calc-result-display" id="enigma-calc-seq-result"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div><!-- end #section-calc -->
+
+<script>
+let currentCipher = 'vigenere';
+const CIPHER_META = {
+  vigenere: { title: 'Vigenere Cipher', tag: 'POLIALFABETIK' },
+  affine:   { title: 'Affine Cipher',   tag: 'SUBSTITUSI MATEMATIS' },
+  playfair: { title: 'Playfair Cipher', tag: 'DIGRAM' },
+  hill:     { title: 'Hill Cipher',     tag: 'ALJABAR LINEAR' },
+  enigma:   { title: 'Enigma / Rotor Cipher', tag: 'ROTOR SUBSTITUSI' },
+};
+
+function selectCipher(name, btn) {
+  currentCipher = name;
+  document.querySelectorAll('.cipher-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('p-' + name).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('panel-title').textContent = CIPHER_META[name].title;
+  document.getElementById('panel-tag').textContent = CIPHER_META[name].tag;
+  resetResults();
+}
+
+function resetResults() {
+  document.getElementById('result-area').innerHTML = `
+    <div class="empty-state">
+      <div class="icon">⌨</div>
+      <p>Masukkan teks dan tekan Enkripsi atau Dekripsi<br>untuk melihat hasil beserta langkah perhitungannya.</p>
+    </div>`;
+}
+
+function clearForm(c) {
+  const ids = { vigenere:['v-text','v-key'], affine:['a-text'], playfair:['p-text','p-key'], hill:['h-text','h-matrix'], enigma:['e-text','e-plug'] };
+  (ids[c]||[]).forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+  if(c==='affine'){ document.getElementById('a-a').value=5; document.getElementById('a-b').value=8; }
+  if(c==='enigma'){
+    document.getElementById('e-text').value='';
+    document.getElementById('e-startpos').value='0';
+    // jangan reset kunci agar user tidak perlu ketik ulang
+  }
+  resetResults();
+}
+
+function getPayload(cipher, mode) {
+  let p = { cipher, mode };
+  if(cipher==='vigenere'){ p.text=document.getElementById('v-text').value; p.key=document.getElementById('v-key').value; }
+  else if(cipher==='affine'){ p.text=document.getElementById('a-text').value; p.a=parseInt(document.getElementById('a-a').value); p.b=parseInt(document.getElementById('a-b').value); }
+  else if(cipher==='playfair'){ p.text=document.getElementById('p-text').value; p.key=document.getElementById('p-key').value; }
+  else if(cipher==='hill'){ p.text=document.getElementById('h-text').value; p.matrix=document.getElementById('h-matrix').value; }
+  else if(cipher==='enigma'){
+    p.text=document.getElementById('e-text').value;
+    p.keys_str=document.getElementById('e-keys').value;
+    p.start_pos=parseInt(document.getElementById('e-startpos').value)||0;
+  }
+  return p;
+}
+
+async function calc(cipher, mode) {
+  const payload = getPayload(cipher, mode);
+  if(!payload.text || !payload.text.trim()) { showError('Teks input tidak boleh kosong.'); return; }
+
+  const ra = document.getElementById('result-area');
+  ra.innerHTML = `<div class="empty-state"><div class="icon" style="animation:spin 1s linear infinite;display:inline-block">⟳</div><p>Menghitung...</p></div>`;
+
+  try {
+    const res = await fetch('/calculate', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+    const data = await res.json();
+    if(data.error) { showError(data.error); return; }
+    renderResult(cipher, mode, data);
+  } catch(e) {
+    showError('Tidak bisa terhubung ke server: ' + e.message);
+  }
+}
+
+function showError(msg) {
+  document.getElementById('result-area').innerHTML = `
+    <div class="error-card">
+      <div class="label">⚠ Terjadi Kesalahan</div>
+      ${msg}
+    </div>`;
+}
+
+function renderResult(cipher, mode, data) {
+  const modeLabel = mode==='encrypt' ? 'ENKRIPSI' : 'DEKRIPSI';
+  const modeClass = mode==='encrypt' ? 'enc' : 'dec';
+  const inputText = getPayload(cipher, mode).text;
+
+  let html = `
+    <div class="result-card">
+      <div class="result-card-header">
+        <h3>Hasil Output</h3>
+        <span class="mode-pill ${modeClass}">${modeLabel}</span>
+        <button class="copy-btn" onclick="copyText('${escHtml(data.result)}')">Salin Hasil</button>
+      </div>
+      <div class="result-output" id="result-text">${escHtml(data.result)}</div>
+      <div class="result-meta">
+        <span>INPUT: ${inputText.length} karakter</span>
+        <span>OUTPUT: ${data.result.length} karakter</span>
+        <span>CIPHER: ${CIPHER_META[cipher].title}</span>
+      </div>
+    </div>`;
+
+  html += renderSteps(cipher, mode, data);
+
+  document.getElementById('result-area').innerHTML = html;
+}
+
+function renderSteps(cipher, mode, data) {
+  if(cipher === 'vigenere') return renderVigenereSteps(mode, data);
+  if(cipher === 'affine')   return renderAffineSteps(mode, data);
+  if(cipher === 'playfair') return renderPlayfairSteps(mode, data);
+  if(cipher === 'hill')     return renderHillSteps(mode, data);
+  if(cipher === 'enigma')   return renderEnigmaSteps(mode, data);
+  return '';
+}
+
+// ── VIGENERE STEPS ──
+function renderVigenereSteps(mode, data) {
+  // Key bar
+  let keyBar = `<div class="key-bar"><div class="key-bar-label">Teks ↔ Kunci (diperluas)</div>`;
+  const txt = data.steps.map(s => s.plain).join('');
+  data.steps.forEach((s, i) => {
+    keyBar += `<div class="kb-pair"><span class="kb-plain">${escHtml(s.plain)}</span><span class="kb-key">${escHtml(s.key_char)}</span></div>`;
+  });
+  keyBar += `</div>`;
+
+  let rows = '';
+  data.steps.forEach(s => {
+    if(s.plain === s.plain && s.plain_num === '-') {
+      rows += `<tr><td class="char-cell">${escHtml(s.plain)}</td><td>—</td><td>—</td><td>—</td><td class="out-cell">${escHtml(s.result_char)}</td><td class="formula-cell">${escHtml(s.formula)}</td></tr>`;
+    } else {
+      rows += `<tr>
+        <td class="char-cell">${s.plain}</td>
+        <td style="text-align:center;font-weight:700">${s.plain_num}</td>
+        <td style="text-align:center;color:var(--accent);font-weight:700">${s.key_char} = ${s.key_num}</td>
+        <td style="text-align:center;font-weight:700">${s.result_num}</td>
+        <td class="out-cell">${s.result_char}</td>
+        <td class="formula-cell">${escHtml(s.formula)}</td>
+      </tr>`;
+    }
+  });
+
+  return `<div class="result-card">
+    <div class="section-title">Langkah Perhitungan — ${data.formula_general}</div>
+    ${keyBar}
+    <div class="formula-display">
+      <div class="f-label">Rumus yang Digunakan</div>
+      <div class="f-text">${escHtml(data.formula_general)}</div>
+    </div>
+    <div class="step-table-wrap">
+      <table>
+        <thead><tr><th>Huruf</th><th>Nilai (P/C)</th><th>Kunci (K)</th><th>Hasil Mod 26</th><th>Output</th><th>Perhitungan</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// ── AFFINE STEPS ──
+function renderAffineSteps(mode, data) {
+  let rows = '';
+  data.steps.forEach(s => {
+    rows += `<tr>
+      <td class="char-cell">${escHtml(s.char)}</td>
+      <td style="text-align:center;font-weight:700">${s.x}</td>
+      <td style="text-align:center;font-weight:700">${s.result_num}</td>
+      <td class="out-cell">${escHtml(s.result_char)}</td>
+      <td class="formula-cell">${escHtml(s.formula)}</td>
+    </tr>`;
+  });
+
+  const aInvNote = mode === 'decrypt' ? ` &nbsp;|&nbsp; a⁻¹ = ${data.a_inv} (karena ${data.a} × ${data.a_inv} ≡ 1 mod 26)` : '';
+
+  return `<div class="result-card">
+    <div class="section-title">Langkah Perhitungan</div>
+    <div class="formula-display">
+      <div class="f-label">Rumus &amp; Parameter</div>
+      <div class="f-text">${escHtml(data.formula_general)}</div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:0.8rem;color:var(--muted);margin-top:6px">
+        a = ${data.a}, b = ${data.b}${aInvNote}
+      </div>
+    </div>
+    <div class="step-table-wrap">
+      <table>
+        <thead><tr><th>Huruf</th><th>Nilai x</th><th>Hasil Mod 26</th><th>Output</th><th>Perhitungan</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// ── PLAYFAIR STEPS ──
+function renderPlayfairSteps(mode, data) {
+  // Build 5x5 matrix
+  const keyChars = new Set();
+  // figure key chars from cells that are "key" chars - just display all
+  let matHtml = `<div class="pf-matrix">`;
+  data.matrix.forEach(row => {
+    row.forEach(ch => {
+      matHtml += `<div class="pf-cell">${ch}</div>`;
+    });
+  });
+  matHtml += `</div>`;
+
+  let rows = '';
+  data.steps.forEach(s => {
+    rows += `<tr>
+      <td style="text-align:center;font-weight:700;font-size:1rem">${s.a} ${s.b}</td>
+      <td style="font-size:0.75rem">${s.pos_a} &nbsp; ${s.pos_b}</td>
+      <td style="color:var(--accent3);font-size:0.78rem">${escHtml(s.rule)}</td>
+      <td class="out-cell">${s.oc1} ${s.oc2}</td>
+    </tr>`;
+  });
+
+  return `<div class="result-card">
+    <div class="section-title">Matriks 5×5 &amp; Langkah Perhitungan</div>
+    <div class="matrix-section">
+      <div class="matrix-section-title">Matriks Playfair (dari kunci)</div>
+      ${matHtml}
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:0.72rem;color:var(--muted);margin-top:10px">
+        Teks setelah persiapan: <strong>${escHtml(data.prepared_text)}</strong>
+        &nbsp;→&nbsp; Pasangan: <strong>${data.pairs.join(' | ')}</strong>
+      </div>
+    </div>
+    <div class="step-table-wrap">
+      <table>
+        <thead><tr><th>Pasangan Input</th><th>Posisi (baris,kol)</th><th>Aturan</th><th>Output</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// ── HILL STEPS ──
+function renderHillSteps(mode, data) {
+  // Render matrix
+  function matrixHtml(M, label) {
+    const n = M.length;
+    let g = `<div class="matrix-grid" style="grid-template-columns:repeat(${n},1fr)">`;
+    M.forEach(row => row.forEach(v => { g += `<div class="matrix-cell">${v}</div>`; }));
+    g += `</div>`;
+    return `<div><div class="matrix-section-title">${label}</div>
+      <div class="matrix-wrap">
+        <span class="matrix-bracket">[</span>${g}<span class="matrix-bracket">]</span>
+      </div></div>`;
+  }
+
+  let mats = `<div class="matrix-section" style="display:flex;gap:40px;flex-wrap:wrap">
+    ${matrixHtml(data.key_matrix, 'Matriks Kunci K')}
+    ${mode==='decrypt' ? matrixHtml(data.use_matrix, 'Matriks Invers K⁻¹') : ''}
+  </div>`;
+
+  let detInfo = `<div style="padding:10px 18px;border-bottom:1px solid var(--rule);font-family:'IBM Plex Mono',monospace;font-size:0.78rem;color:var(--muted)">
+    det(K) = ${data.det} &nbsp;|&nbsp; det(K) mod 26 = ${data.det_mod26} &nbsp;|&nbsp; Ukuran blok: ${data.n}×${data.n}
+    &nbsp;|&nbsp; Teks (setelah padding): <strong>${escHtml(data.padded_text)}</strong>
+  </div>`;
+
+  let rows = '';
+  data.steps.forEach((s, i) => {
+    const matLabel = mode==='decrypt' ? 'K⁻¹' : 'K';
+    let detail = s.formula_rows.map(fr => `<div style="margin:2px 0">→ ${escHtml(fr)}</div>`).join('');
+    rows += `<tr>
+      <td style="text-align:center;font-weight:700">${i+1}</td>
+      <td style="font-weight:700;color:var(--accent3)">${s.block} = [${s.block_nums.join(', ')}]</td>
+      <td class="formula-cell" style="white-space:normal;max-width:350px">${matLabel} × [${s.block_nums.join(',')}]ᵀ mod 26:<br>${detail}</td>
+      <td class="out-cell">${s.out_chars.join('')}</td>
+    </tr>`;
+  });
+
+  return `<div class="result-card">
+    <div class="section-title">Matriks Kunci &amp; Perhitungan Blok</div>
+    ${mats}
+    ${detInfo}
+    <div class="step-table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Blok Input</th><th>Perkalian Matriks</th><th>Output</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// ── ENIGMA / ROTOR CIPHER STEPS ──
+function renderEnigmaSteps(mode, data) {
+  const nk = data.n_keys;
+
+  // Tampilkan semua kunci + alfabet masing-masing
+  let keyDisplay = '';
+  data.keys.forEach((k, i) => {
+    const alpha = data.alphabets[i];
+    keyDisplay += `<tr>
+      <td style="font-weight:700;color:var(--accent3);white-space:nowrap">K${i}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;letter-spacing:1px">{${k.split('').join(', ')}}</td>
+      <td style="color:var(--muted);font-size:0.75rem">${k.length} huruf</td>
+      <td style="font-family:'IBM Plex Mono',monospace;color:var(--accent2)">{${alpha.split('').join(', ')}}</td>
+    </tr>`;
+  });
+
+  // Visualisasi perputaran rotor
+  let rotorVis = '';
+  for(let i = 0; i < nk; i++) {
+    const isStart = (data.start_pos % nk) === i;
+    rotorVis += `<div style="display:inline-flex;flex-direction:column;align-items:center;margin-right:4px">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:0.65rem;color:var(--accent3);font-weight:700;margin-bottom:3px">K${i}</div>
+      <div style="min-width:36px;height:36px;padding:0 6px;border:2px solid ${isStart ? 'var(--accent3)' : 'var(--rule)'};
+        background:${isStart ? 'rgba(26,74,138,0.12)' : 'var(--code-bg)'};
+        display:flex;align-items:center;justify-content:center;
+        font-family:'IBM Plex Mono',monospace;font-size:0.72rem;font-weight:700;
+        color:${isStart ? 'var(--accent3)' : 'var(--muted)'}">${data.keys[i].length}h</div>
+      ${isStart ? '<div style="font-size:0.55rem;color:var(--accent3);margin-top:2px;text-align:center">START</div>' : ''}
+    </div>`;
+    if(i < nk - 1) {
+      rotorVis += `<span style="font-size:1rem;color:var(--muted);margin:18px 4px 0">→</span>`;
+    }
+  }
+  rotorVis += `<span style="font-size:0.9rem;color:var(--muted);margin:18px 6px 0">→ (ulang)</span>`;
+
+  // Tabel per-huruf
+  let rows = '';
+  data.steps.forEach(s => {
+    if(s.i === '-') {
+      rows += `<tr style="opacity:0.5">
+        <td style="text-align:center">—</td>
+        <td class="char-cell" style="color:var(--muted)">${escHtml(s.char)}</td>
+        <td style="text-align:center">${escHtml(s.active_key)}</td>
+        <td style="font-family:'IBM Plex Mono',monospace;font-size:0.72rem">{${escHtml(s.alphabet_i.split('').join(', '))}}</td>
+        <td style="text-align:center">—</td>
+        <td class="out-cell" style="color:var(--muted)">${escHtml(s.output)}</td>
+        <td class="formula-cell">${escHtml(s.formula)}</td>
+      </tr>`;
+    } else {
+      rows += `<tr>
+        <td style="text-align:center;font-weight:700">${s.i}</td>
+        <td class="char-cell">${escHtml(s.char)}</td>
+        <td style="text-align:center;font-weight:700;color:var(--accent3);font-family:'IBM Plex Mono',monospace">${escHtml(s.active_key)}</td>
+        <td style="font-family:'IBM Plex Mono',monospace;font-size:0.72rem">{${escHtml(s.alphabet_i.split('').join(', '))}}</td>
+        <td style="text-align:center;font-weight:700">${s.pos_in}</td>
+        <td class="out-cell">${escHtml(s.output)}</td>
+        <td class="formula-cell">${escHtml(s.formula)}</td>
+      </tr>`;
+    }
+  });
+
+  return `<div class="result-card">
+    <div class="section-title">Detail Kunci &amp; Perputaran Rotor</div>
+
+    <div style="padding:14px 18px;border-bottom:1px solid var(--rule)">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:0.65rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:10px">${nk} Kunci Rotor</div>
+      <div style="overflow-x:auto">
+        <table style="border-collapse:collapse;font-family:'IBM Plex Mono',monospace;font-size:0.82rem">
+          <thead><tr style="background:var(--ink);color:var(--paper)">
+            <th style="padding:6px 12px;text-align:left;font-size:0.65rem;letter-spacing:1px">KUNCI</th>
+            <th style="padding:6px 12px;text-align:left;font-size:0.65rem;letter-spacing:1px">ISI SUBSTITUSI</th>
+            <th style="padding:6px 12px;text-align:left;font-size:0.65rem;letter-spacing:1px">PANJANG</th>
+            <th style="padding:6px 12px;text-align:left;font-size:0.65rem;letter-spacing:1px">ALFABET Ki (A–Z terurut)</th>
+          </tr></thead>
+          <tbody>${keyDisplay}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div style="padding:14px 18px;border-bottom:1px solid var(--rule)">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:0.65rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:10px">
+        Urutan Perputaran (posisi awal = K${data.start_pos % nk})
+      </div>
+      <div style="display:flex;align-items:flex-end;flex-wrap:wrap">${rotorVis}</div>
+    </div>
+
+    <div class="step-table-wrap">
+      <table>
+        <thead><tr>
+          <th>i (ke-)</th>
+          <th>Input</th>
+          <th>Kunci Aktif</th>
+          <th>Alfabet Ki</th>
+          <th>Posisi</th>
+          <th>Output</th>
+          <th>Perhitungan</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => {
+    const btns = document.querySelectorAll('.copy-btn');
+    btns.forEach(b => { b.textContent = 'Tersalin!'; setTimeout(()=>b.textContent='Salin Hasil', 2000); });
+  });
+}
+
+// ══════════════════════════════════════
+// MODE SWITCHING
+// ══════════════════════════════════════
+function switchMode(mode) {
+  const isConv = mode === 'converter';
+  document.getElementById('section-converter').style.display = isConv ? '' : 'none';
+  document.getElementById('section-calc').style.display = isConv ? 'none' : '';
+  document.getElementById('btn-mode-converter').classList.toggle('active', isConv);
+  document.getElementById('btn-mode-calc').classList.toggle('active', !isConv);
+}
+
+function selectCalcTab(name, btn) {
+  document.querySelectorAll('.calc-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.calc-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('cp-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ══════════════════════════════════════
+// HELPERS KALKULATOR
+// ══════════════════════════════════════
+const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+function numToLetter(n) {
+  n = ((n % 26) + 26) % 26;
+  return ALPHA[n];
+}
+
+function showCalcResult(elId, html) {
+  const el = document.getElementById(elId);
+  el.innerHTML = html;
+  el.classList.add('show');
+}
+
+function modInverse26(a) {
+  a = ((a % 26) + 26) % 26;
+  for (let x = 1; x < 26; x++) {
+    if ((a * x) % 26 === 1) return x;
+  }
+  return null;
+}
+
+// ══════════════════════════════════════
+// VIGENERE KALKULATOR
+// ══════════════════════════════════════
+function calcVigEnc() {
+  const P = parseInt(document.getElementById('vig-enc-p').value);
+  const K = parseInt(document.getElementById('vig-enc-k').value);
+  if (isNaN(P)||isNaN(K)||P<0||P>25||K<0||K>25) {
+    showCalcResult('vig-enc-result', '<div class="r-label">ERROR</div><div class="r-steps" style="color:#f88">Nilai harus antara 0–25</div>');
+    return;
+  }
+  const raw = P + K;
+  const C = raw % 26;
+  const pLetter = ALPHA[P], kLetter = ALPHA[K], cLetter = ALPHA[C];
+  showCalcResult('vig-enc-result', `
+    <div class="r-label">Langkah Perhitungan Enkripsi</div>
+    <div class="r-steps">
+      <div class="step-line">P = <span class="step-letter">${pLetter}</span> = ${P}</div>
+      <div class="step-line">K = <span class="step-letter">${kLetter}</span> = ${K}</div>
+      <div class="step-line">──────────────────────────</div>
+      <div class="step-line">C = (P + K) mod 26</div>
+      <div class="step-line">C = (${P} + ${K}) mod 26</div>
+      <div class="step-line">C = ${raw} mod 26</div>
+      <div class="step-final">C = ${C} = <span class="step-letter">${cLetter}</span></div>
+    </div>`);
+}
+
+function calcVigDec() {
+  const C = parseInt(document.getElementById('vig-dec-c').value);
+  const K = parseInt(document.getElementById('vig-dec-k').value);
+  if (isNaN(C)||isNaN(K)||C<0||C>25||K<0||K>25) {
+    showCalcResult('vig-dec-result', '<div class="r-label">ERROR</div><div class="r-steps" style="color:#f88">Nilai harus antara 0–25</div>');
+    return;
+  }
+  const raw = C - K + 26;
+  const P = raw % 26;
+  const cLetter = ALPHA[C], kLetter = ALPHA[K], pLetter = ALPHA[P];
+  showCalcResult('vig-dec-result', `
+    <div class="r-label">Langkah Perhitungan Dekripsi</div>
+    <div class="r-steps">
+      <div class="step-line">C = <span class="step-letter">${cLetter}</span> = ${C}</div>
+      <div class="step-line">K = <span class="step-letter">${kLetter}</span> = ${K}</div>
+      <div class="step-line">──────────────────────────</div>
+      <div class="step-line">P = (C − K + 26) mod 26</div>
+      <div class="step-line">P = (${C} − ${K} + 26) mod 26</div>
+      <div class="step-line">P = ${raw} mod 26</div>
+      <div class="step-final">P = ${P} = <span class="step-letter">${pLetter}</span></div>
+    </div>`);
+}
+
+// ══════════════════════════════════════
+// AFFINE KALKULATOR
+// ══════════════════════════════════════
+function calcAffEnc() {
+  const a = parseInt(document.getElementById('aff-enc-a').value);
+  const x = parseInt(document.getElementById('aff-enc-x').value);
+  const b = parseInt(document.getElementById('aff-enc-b').value);
+  const validA = [1,3,5,7,9,11,15,17,19,21,23,25];
+  if (!validA.includes(a)) {
+    showCalcResult('aff-enc-result', `<div class="r-label">ERROR</div><div class="r-steps" style="color:#f88">a=${a} tidak valid. Harus coprime dengan 26.<br>Nilai valid: ${validA.join(', ')}</div>`);
+    return;
+  }
+  if (isNaN(x)||x<0||x>25||isNaN(b)||b<0||b>25) {
+    showCalcResult('aff-enc-result', '<div class="r-label">ERROR</div><div class="r-steps" style="color:#f88">x dan b harus antara 0–25</div>');
+    return;
+  }
+  const ax = a * x;
+  const axb = ax + b;
+  const C = axb % 26;
+  const xL = ALPHA[x], cL = ALPHA[C];
+  showCalcResult('aff-enc-result', `
+    <div class="r-label">Langkah Perhitungan Enkripsi</div>
+    <div class="r-steps">
+      <div class="step-line">x = <span class="step-letter">${xL}</span> = ${x} &nbsp;|&nbsp; a = ${a} &nbsp;|&nbsp; b = ${b}</div>
+      <div class="step-line">──────────────────────────────────</div>
+      <div class="step-line">E(x) = (a·x + b) mod 26</div>
+      <div class="step-line">E(${x}) = (${a} × ${x} + ${b}) mod 26</div>
+      <div class="step-line">E(${x}) = (${ax} + ${b}) mod 26</div>
+      <div class="step-line">E(${x}) = ${axb} mod 26</div>
+      <div class="step-final">C = ${C} = <span class="step-letter">${cL}</span></div>
+    </div>`);
+}
+
+function calcAffDec() {
+  const a = parseInt(document.getElementById('aff-dec-a').value);
+  const x = parseInt(document.getElementById('aff-dec-x').value);
+  const b = parseInt(document.getElementById('aff-dec-b').value);
+  const validA = [1,3,5,7,9,11,15,17,19,21,23,25];
+  if (!validA.includes(a)) {
+    showCalcResult('aff-dec-result', `<div class="r-label">ERROR</div><div class="r-steps" style="color:#f88">a=${a} tidak valid. Nilai valid: ${validA.join(', ')}</div>`);
+    return;
+  }
+  const aInv = modInverse26(a);
+  if (!aInv) {
+    showCalcResult('aff-dec-result', `<div class="r-label">ERROR</div><div class="r-steps" style="color:#f88">a⁻¹ tidak ditemukan untuk a=${a}</div>`);
+    return;
+  }
+  const xb = ((x - b) % 26 + 26) % 26;
+  const raw = aInv * xb;
+  const P = raw % 26;
+  const xL = ALPHA[x], pL = ALPHA[P];
+  showCalcResult('aff-dec-result', `
+    <div class="r-label">Langkah Perhitungan Dekripsi</div>
+    <div class="r-steps">
+      <div class="step-line">x = <span class="step-letter">${xL}</span> = ${x} &nbsp;|&nbsp; a = ${a} &nbsp;|&nbsp; b = ${b}</div>
+      <div class="step-line">Cari a⁻¹: ${a} × ? ≡ 1 (mod 26) → a⁻¹ = ${aInv}</div>
+      <div class="step-line">  (verifikasi: ${a} × ${aInv} = ${a*aInv} = ${a*aInv} mod 26 = ${(a*aInv)%26} ✓)</div>
+      <div class="step-line">──────────────────────────────────────</div>
+      <div class="step-line">D(x) = a⁻¹ · (x − b) mod 26</div>
+      <div class="step-line">D(${x}) = ${aInv} · (${x} − ${b}) mod 26</div>
+      <div class="step-line">D(${x}) = ${aInv} · ${xb} mod 26</div>
+      <div class="step-line">D(${x}) = ${raw} mod 26</div>
+      <div class="step-final">P = ${P} = <span class="step-letter">${pL}</span></div>
+    </div>`);
+}
+
+// ══════════════════════════════════════
+// PLAYFAIR KALKULATOR
+// ══════════════════════════════════════
+function calcPlayfair() {
+  const ra = parseInt(document.getElementById('pf-ra').value);
+  const ca = parseInt(document.getElementById('pf-ca').value);
+  const rb = parseInt(document.getElementById('pf-rb').value);
+  const cb = parseInt(document.getElementById('pf-cb').value);
+  const mode = document.getElementById('pf-mode-enc').value;
+  const d = mode === 'encrypt' ? 1 : -1;
+
+  if ([ra,ca,rb,cb].some(v => isNaN(v)||v<0||v>4)) {
+    showCalcResult('pf-result', '<div class="r-label">ERROR</div><div class="r-steps" style="color:#f88">Nilai baris/kolom harus 0–4</div>');
+    return;
+  }
+
+  let rule, oa, ob, rulesDetail;
+  if (ra === rb) {
+    // baris sama
+    oa = ra; ob = ((ca + d + 5) % 5);
+    const oa2 = rb; ob2 = ((cb + d + 5) % 5);
+    rule = mode === 'encrypt' ? 'Baris sama → geser kolom ke kanan (+1)' : 'Baris sama → geser kolom ke kiri (−1)';
+    rulesDetail = `
+      <div class="step-line">ra = rb = ${ra} → <strong>BARIS SAMA</strong></div>
+      <div class="step-line">Huruf Pertama: kolom baru = (${ca} ${d>0?'+':''} ${d} + 5) mod 5 = ${ob} → posisi (${oa}, ${ob})</div>
+      <div class="step-line">Huruf Kedua: kolom baru = (${cb} ${d>0?'+':''} ${d} + 5) mod 5 = ${ob2} → posisi (${oa2}, ${ob2})</div>`;
+    oa = `(${ra}, ${ob})`; ob = `(${rb}, ${((cb+d+5)%5)})`;
+  } else if (ca === cb) {
+    // kolom sama
+    const ora = ((ra + d + 5) % 5);
+    const orb = ((rb + d + 5) % 5);
+    rule = mode === 'encrypt' ? 'Kolom sama → geser baris ke bawah (+1)' : 'Kolom sama → geser baris ke atas (−1)';
+    rulesDetail = `
+      <div class="step-line">ca = cb = ${ca} → <strong>KOLOM SAMA</strong></div>
+      <div class="step-line">Huruf Pertama: baris baru = (${ra} ${d>0?'+':''} ${d} + 5) mod 5 = ${ora} → posisi (${ora}, ${ca})</div>
+      <div class="step-line">Huruf Kedua: baris baru = (${rb} ${d>0?'+':''} ${d} + 5) mod 5 = ${orb} → posisi (${orb}, ${cb})</div>`;
+    oa = `(${ora}, ${ca})`; ob = `(${orb}, ${cb})`;
+  } else {
+    // persegi
+    rule = 'Berbeda baris & kolom → PERSEGI (tukar kolom)';
+    rulesDetail = `
+      <div class="step-line">ra ≠ rb dan ca ≠ cb → <strong>PERSEGI</strong></div>
+      <div class="step-line">Huruf Pertama: ambil baris huruf pertama (${ra}), kolom huruf kedua (${cb}) → posisi (${ra}, ${cb})</div>
+      <div class="step-line">Huruf Kedua: ambil baris huruf kedua (${rb}), kolom huruf pertama (${ca}) → posisi (${rb}, ${ca})</div>`;
+    oa = `(${ra}, ${cb})`; ob = `(${rb}, ${ca})`;
+  }
+
+  showCalcResult('pf-result', `
+    <div class="r-label">Langkah Perhitungan ${mode === 'encrypt' ? 'Enkripsi' : 'Dekripsi'} Playfair</div>
+    <div class="r-steps">
+      <div class="step-line">Input: Huruf pertama di posisi (baris=${ra}, kolom=${ca})</div>
+      <div class="step-line">       Huruf kedua di posisi (baris=${rb}, kolom=${cb})</div>
+      <div class="step-line">──────────────────────────────────────</div>
+      <div class="step-line">Aturan: <strong>${rule}</strong></div>
+      ${rulesDetail}
+      <div class="step-line">──────────────────────────────────────</div>
+      <div class="step-final">Output huruf pertama → posisi ${oa}</div>
+      <div class="step-final">Output huruf kedua → posisi ${ob}</div>
+    </div>`);
+}
+
+// ══════════════════════════════════════
+// HILL KALKULATOR
+// ══════════════════════════════════════
+let hillSize = 2;
+
+function setHillSize(n) {
+  hillSize = n;
+  document.getElementById('hill-size-2').classList.toggle('active', n===2);
+  document.getElementById('hill-size-3').classList.toggle('active', n===3);
+
+  // Rebuild matrix grid
+  const mg = document.getElementById('hill-matrix-grid');
+  const vg = document.getElementById('hill-vector-grid');
+  mg.style.gridTemplateColumns = `repeat(${n},60px)`;
+  vg.style.gridTemplateColumns = '60px';
+  mg.innerHTML = '';
+  vg.innerHTML = '';
+
+  const defaults3 = [[17,17,5],[21,18,21],[2,2,19]];
+  const defaultV3 = [15,0,24];
+  const defaults2 = [[3,3],[2,5]];
+  const defaultV2 = [7,4];
+
+  for (let r=0; r<n; r++) {
+    for (let c=0; c<n; c++) {
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.className = 'calc-num-input';
+      inp.setAttribute('data-hm', `${r},${c}`);
+      inp.value = n===3 ? defaults3[r][c] : defaults2[r][c];
+      mg.appendChild(inp);
+    }
+  }
+  for (let r=0; r<n; r++) {
+    const inp = document.createElement('input');
+    inp.type = 'number';
+    inp.className = 'calc-num-input';
+    inp.setAttribute('data-hv', r);
+    inp.value = n===3 ? defaultV3[r] : defaultV2[r];
+    vg.appendChild(inp);
+  }
+}
+
+function getHillMatrix() {
+  const n = hillSize;
+  const K = Array.from({length:n}, ()=>Array(n).fill(0));
+  document.querySelectorAll('[data-hm]').forEach(inp => {
+    const [r,c] = inp.getAttribute('data-hm').split(',').map(Number);
+    K[r][c] = parseInt(inp.value) || 0;
+  });
+  return K;
+}
+
+function getHillVector() {
+  const V = [];
+  document.querySelectorAll('[data-hv]').forEach(inp => {
+    V.push(parseInt(inp.value) || 0);
+  });
+  return V;
+}
+
+function matMul26(K, V) {
+  return K.map(row => {
+    const raw = row.reduce((s, v, i) => s + v * V[i], 0);
+    return { raw, mod: ((raw % 26) + 26) % 26 };
+  });
+}
+
+function matDet(M) {
+  const n = M.length;
+  if (n===1) return M[0][0];
+  if (n===2) return M[0][0]*M[1][1] - M[0][1]*M[1][0];
+  return M[0].reduce((s,v,c) => {
+    const sub = M.slice(1).map(r => r.filter((_,j)=>j!==c));
+    return s + ((-1)**c) * v * matDet(sub);
+  }, 0);
+}
+
+function matAdj(M) {
+  const n = M.length;
+  return Array.from({length:n},(_,r)=>Array.from({length:n},(_,c)=>{
+    const minor = M.filter((_,i)=>i!==r).map(row=>row.filter((_,j)=>j!==c));
+    const dm = minor.length===1 ? minor[0][0] : matDet(minor);
+    return ((-1)**(r+c)) * dm;
+  })).map((_,i,A)=>A.map(row=>row[i])); // transpose
+}
+
+function matInvMod26(M) {
+  const det = ((matDet(M) % 26) + 26) % 26;
+  const dInv = modInverse26(det);
+  if (!dInv) return null;
+  const adj = matAdj(M);
+  return adj.map(row => row.map(v => ((dInv * v) % 26 + 26) % 26));
+}
+
+function calcHillManual(mode) {
+  const K = getHillMatrix();
+  const V = getHillVector();
+  const n = hillSize;
+
+  let useK = K;
+  let matLabel = 'K';
+
+  if (mode === 'decrypt') {
+    const Kinv = matInvMod26(K);
+    if (!Kinv) {
+      showCalcResult('hill-manual-result', '<div class="r-label">ERROR</div><div class="r-steps" style="color:#f88">Matriks tidak dapat diinversikan (det tidak coprime dengan 26).</div>');
+      return;
+    }
+    useK = Kinv;
+    matLabel = 'K⁻¹';
+  }
+
+  const results = matMul26(useK, V);
+  const det = matDet(K);
+  const detMod = ((det % 26) + 26) % 26;
+
+  // Build step HTML
+  let steps = '';
+
+  // Tampilkan matriks yang dipakai
+  let matGrid = '';
+  for (let r=0; r<n; r++) {
+    for (let c=0; c<n; c++) matGrid += `<span style="display:inline-block;min-width:28px;text-align:right;margin:2px 6px;color:#f8c04a">${useK[r][c]}</span>`;
+    matGrid += '<br>';
+  }
+  steps += `<div class="step-line">Matriks ${matLabel}:</div>`;
+  steps += `<div style="font-family:'IBM Plex Mono',monospace;padding:6px 12px;background:rgba(255,255,255,0.05);margin:4px 0 8px;line-height:2">${matGrid}</div>`;
+  steps += `<div class="step-line">det(K) = ${det} → det mod 26 = ${detMod}</div>`;
+  if (mode==='decrypt') {
+    steps += `<div class="step-line">det⁻¹ mod 26 = ${modInverse26(detMod)}</div>`;
+  }
+  steps += `<div class="step-line">──────────────────────────────────────────</div>`;
+
+  // Vektor input
+  const vStr = V.map((v,i)=>`${ALPHA[((v%26)+26)%26]}=${v}`).join(', ');
+  steps += `<div class="step-line">Vektor input: [${vStr}]</div>`;
+  steps += `<div class="step-line">──────────────────────────────────────────</div>`;
+
+  // Per baris perkalian
+  results.forEach((res, r) => {
+    const terms = useK[r].map((k,c) => `${k}×${V[c]}`).join(' + ');
+    const vals  = useK[r].map((k,c) => k*V[c]);
+    const sum   = vals.reduce((a,b)=>a+b,0);
+    steps += `<div class="step-line">Baris ${r+1}: ${terms} = ${sum} mod 26 = <span style="color:#7dde94;font-weight:700">${res.mod}</span> = <span style="color:#f8c04a;font-weight:700">${ALPHA[res.mod]}</span></div>`;
+  });
+
+  steps += `<div class="step-line">──────────────────────────────────────────</div>`;
+  const outLetters = results.map(r=>ALPHA[r.mod]).join('');
+  const outNums = results.map(r=>r.mod).join(', ');
+  steps += `<div class="step-final">Output: [${outNums}] = <span class="step-letter">${outLetters}</span></div>`;
+
+  showCalcResult('hill-manual-result', `
+    <div class="r-label">Langkah Perhitungan ${mode==='encrypt'?'Enkripsi':'Dekripsi'} Hill (${n}×${n})</div>
+    <div class="r-steps">${steps}</div>`);
+}
+
+// ══════════════════════════════════════
+// ENIGMA / ROTOR KALKULATOR MANUAL
+// ══════════════════════════════════════
+function parseCalcRotorKeys(str) {
+  const FULL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const keys = [], alphabets = [];
+  for (const line of str.trim().split('\n')) {
+    const key = line.trim().toUpperCase().replace(/[^A-Z]/g,'');
+    if (!key) continue;
+    if (new Set(key).size !== key.length) throw new Error(`Kunci '${key}' mengandung huruf duplikat.`);
+    if (key.length > 26) throw new Error(`Kunci terlalu panjang (maks 26 huruf).`);
+    keys.push(key);
+    alphabets.push([...new Set(key)].sort().join(''));
+  }
+  if (!keys.length) throw new Error('Tidak ada kunci yang valid.');
+  return { keys, alphabets };
+}
+
+// Enkripsi/dekripsi SATU huruf, tampilkan langkah
+function calcEnigmaManual(mode) {
+  const keysStr = document.getElementById('enigma-calc-keys').value;
+  const pos = parseInt(document.getElementById('enigma-calc-pos').value) || 0;
+  const char = document.getElementById('enigma-calc-char').value.trim().toUpperCase();
+
+  try {
+    const { keys, alphabets } = parseCalcRotorKeys(keysStr);
+    const n = keys.length;
+    const ki = ((pos % n) + n) % n;
+    const K = keys[ki];
+    const ALF = alphabets[ki];
+
+    if (!char || char.length !== 1 || !char.match(/[A-Z]/)) {
+      showCalcResult('enigma-calc-result', '<div class="r-label">ERROR</div><div class="r-steps" style="color:#f88">Masukkan tepat 1 huruf (A–Z).</div>');
+      return;
+    }
+
+    if (mode === 'encrypt') {
+      if (!ALF.includes(char)) {
+        showCalcResult('enigma-calc-result', `<div class="r-label">INFO</div><div class="r-steps" style="color:#f88">'${char}' tidak ada di alfabet K${ki} = {${ALF}}. Huruf dilewati.</div>`);
+        return;
+      }
+      const posInAlf = ALF.indexOf(char);
+      const outChar = K[posInAlf];
+      showCalcResult('enigma-calc-result', `
+        <div class="r-label">Langkah Enkripsi — Rotor K${ki}</div>
+        <div class="r-steps">
+          <div class="step-line">Kunci aktif : K${ki} = {${K.split('').join(', ')}}</div>
+          <div class="step-line">Alfabet K${ki} : {${ALF.split('').join(', ')}}</div>
+          <div class="step-line">──────────────────────────────────────</div>
+          <div class="step-line">Input huruf  : <span class="step-letter">${char}</span></div>
+          <div class="step-line">Cari posisi '${char}' di alfabet K${ki} = {${ALF}}</div>
+          <div class="step-line">→ posisi = ${posInAlf}</div>
+          <div class="step-line">Ambil K${ki}[${posInAlf}] = '${outChar}'</div>
+          <div class="step-final">Output : <span class="step-letter">${outChar}</span></div>
+          <div class="step-line" style="margin-top:8px;color:#888">Rotor berikutnya → K${(ki+1)%n}</div>
+        </div>`);
+    } else {
+      if (!K.includes(char)) {
+        showCalcResult('enigma-calc-result', `<div class="r-label">INFO</div><div class="r-steps" style="color:#f88">'${char}' tidak ada di K${ki} = {${K}}. Huruf dilewati.</div>`);
+        return;
+      }
+      const posInKey = K.indexOf(char);
+      const outChar = ALF[posInKey];
+      showCalcResult('enigma-calc-result', `
+        <div class="r-label">Langkah Dekripsi — Rotor K${ki}</div>
+        <div class="r-steps">
+          <div class="step-line">Kunci aktif : K${ki} = {${K.split('').join(', ')}}</div>
+          <div class="step-line">Alfabet K${ki} : {${ALF.split('').join(', ')}}</div>
+          <div class="step-line">──────────────────────────────────────</div>
+          <div class="step-line">Input huruf  : <span class="step-letter">${char}</span></div>
+          <div class="step-line">Cari posisi '${char}' di K${ki} = {${K.split('').join(', ')}}</div>
+          <div class="step-line">→ posisi = ${posInKey}</div>
+          <div class="step-line">Ambil alfabet K${ki}[${posInKey}] = '${outChar}'</div>
+          <div class="step-final">Output : <span class="step-letter">${outChar}</span></div>
+          <div class="step-line" style="margin-top:8px;color:#888">Rotor berikutnya → K${(ki+1)%n}</div>
+        </div>`);
+    }
+  } catch(e) {
+    showCalcResult('enigma-calc-result', `<div class="r-label">ERROR</div><div class="r-steps" style="color:#f88">${e.message}</div>`);
+  }
+}
+
+// Enkripsi/dekripsi URUTAN huruf dengan tabel per langkah
+function calcEnigmaSeq(mode) {
+  const keysStr = document.getElementById('enigma-calc-keys').value;
+  const startPos = parseInt(document.getElementById('enigma-calc-seqpos').value) || 0;
+  const text = document.getElementById('enigma-calc-seq').value.trim().toUpperCase();
+
+  try {
+    const { keys, alphabets } = parseCalcRotorKeys(keysStr);
+    const n = keys.length;
+
+    let rotorPos = ((startPos % n) + n) % n;
+    let tableRows = '';
+    let resultChars = [];
+    let charIdx = 0;
+
+    for (const char of text) {
+      if (!char.match(/[A-Z]/)) {
+        tableRows += `<tr>
+          <td style="text-align:center;color:#888">—</td>
+          <td style="text-align:center;color:#f8c04a;font-weight:700">${char}</td>
+          <td style="text-align:center;color:#888">—</td>
+          <td style="text-align:center;color:#888">—</td>
+          <td style="text-align:center;color:#888">—</td>
+          <td style="text-align:center;color:#888">${char}</td>
+          <td style="color:#888;font-size:0.72rem">Bukan huruf, dilewati</td>
+        </tr>`;
+        resultChars.push(char);
+        continue;
+      }
+
+      const ki = rotorPos % n;
+      const K = keys[ki];
+      const ALF = alphabets[ki];
+
+      if (mode === 'encrypt') {
+        if (!ALF.includes(char)) {
+          tableRows += `<tr>
+            <td style="text-align:center">${charIdx}</td>
+            <td style="text-align:center;color:#f8c04a;font-weight:700">${char}</td>
+            <td style="text-align:center;color:#7dde94">K${ki}</td>
+            <td style="text-align:center;color:#888">{${ALF}}</td>
+            <td style="text-align:center;color:#888">—</td>
+            <td style="text-align:center;color:#888">${char}</td>
+            <td style="color:#888;font-size:0.72rem">'${char}' tidak di alfabet K${ki}, dilewati. Rotor tidak berputar.</td>
+          </tr>`;
+          resultChars.push(char);
+          continue;
+        }
+        const posInAlf = ALF.indexOf(char);
+        const outChar = K[posInAlf];
+        tableRows += `<tr>
+          <td style="text-align:center;font-weight:700">${charIdx}</td>
+          <td style="text-align:center;color:#f8c04a;font-weight:700">${char}</td>
+          <td style="text-align:center;color:#7dde94;font-weight:700">K${ki}</td>
+          <td style="text-align:center;font-family:'IBM Plex Mono',monospace;font-size:0.7rem">{${ALF}}</td>
+          <td style="text-align:center;font-weight:700">${posInAlf}</td>
+          <td style="text-align:center;color:#7dde94;font-weight:700;font-size:1rem">${outChar}</td>
+          <td style="color:#aaa;font-size:0.72rem">'${char}'=pos ${posInAlf} di alfabet → K${ki}[${posInAlf}]='${outChar}'</td>
+        </tr>`;
+        resultChars.push(outChar);
+      } else {
+        if (!K.includes(char)) {
+          tableRows += `<tr>
+            <td style="text-align:center">${charIdx}</td>
+            <td style="text-align:center;color:#f8c04a;font-weight:700">${char}</td>
+            <td style="text-align:center;color:#7dde94">K${ki}</td>
+            <td style="text-align:center;color:#888">{${K}}</td>
+            <td style="text-align:center;color:#888">—</td>
+            <td style="text-align:center;color:#888">${char}</td>
+            <td style="color:#888;font-size:0.72rem">'${char}' tidak di K${ki}, dilewati.</td>
+          </tr>`;
+          resultChars.push(char);
+          continue;
+        }
+        const posInKey = K.indexOf(char);
+        const outChar = ALF[posInKey];
+        tableRows += `<tr>
+          <td style="text-align:center;font-weight:700">${charIdx}</td>
+          <td style="text-align:center;color:#f8c04a;font-weight:700">${char}</td>
+          <td style="text-align:center;color:#7dde94;font-weight:700">K${ki}</td>
+          <td style="text-align:center;font-family:'IBM Plex Mono',monospace;font-size:0.7rem">{${K.split('').join(',')}}</td>
+          <td style="text-align:center;font-weight:700">${posInKey}</td>
+          <td style="text-align:center;color:#7dde94;font-weight:700;font-size:1rem">${outChar}</td>
+          <td style="color:#aaa;font-size:0.72rem">'${char}'=pos ${posInKey} di K${ki} → alfabet[${posInKey}]='${outChar}'</td>
+        </tr>`;
+        resultChars.push(outChar);
+      }
+      rotorPos++;
+      charIdx++;
+    }
+
+    const outStr = resultChars.join('');
+    showCalcResult('enigma-calc-seq-result', `
+      <div class="r-label">Tabel Perhitungan Rotor Cipher (${mode==='encrypt'?'Enkripsi':'Dekripsi'})</div>
+      <div style="overflow-x:auto;margin-top:10px">
+        <table style="width:100%;border-collapse:collapse;font-family:'IBM Plex Mono',monospace;font-size:0.78rem">
+          <thead><tr style="background:rgba(255,255,255,0.1)">
+            <th style="padding:6px 10px;text-align:center">i</th>
+            <th style="padding:6px 10px;text-align:center">Input</th>
+            <th style="padding:6px 10px;text-align:center">Kunci Aktif</th>
+            <th style="padding:6px 10px;text-align:center">Alfabet Ki</th>
+            <th style="padding:6px 10px;text-align:center">Posisi</th>
+            <th style="padding:6px 10px;text-align:center">Output</th>
+            <th style="padding:6px 10px;text-align:left">Keterangan</th>
+          </tr></thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      </div>
+      <div class="r-steps" style="margin-top:12px">
+        <div class="step-final">→ Hasil: <span class="step-letter">${outStr}</span></div>
+      </div>`);
+  } catch(e) {
+    showCalcResult('enigma-calc-seq-result', `<div class="r-label">ERROR</div><div class="r-steps" style="color:#f88">${e.message}</div>`);
+  }
+}
+
+</script>
+<style>
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</body>
+</html>
